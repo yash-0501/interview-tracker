@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Interview Prep Tracker</title>
+<style>
+  :root {
+    --ink: #1a2420;
+    --paper: #f3f1ea;
+    --card: #ffffff;
+    --accent: #b8791f;
+    --accent-soft: #f2e3c9;
+    --accent-dark: #7a5010;
+    --line: #ddd8c9;
+    --muted: #6b6a5e;
+    --danger: #a4402f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    padding: 24px 16px 64px;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; }
+
+  header { margin-bottom: 20px; }
+  .eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-dark);
+    margin: 0 0 6px;
+  }
+  h1 { font-size: 24px; margin: 0 0 4px; font-weight: 700; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 20px 0;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .stat .num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .stat .label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .progress-bar {
+    height: 8px;
+    border-radius: 5px;
+    background: var(--line);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 5px;
+    transition: width 0.3s ease;
+  }
+
+  .month-block { margin-bottom: 8px; }
+  .month-label-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 28px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  .month-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    flex: 1;
+  }
+
+  .week {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .week-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .week-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-dark);
+    background: var(--accent-soft);
+    border-radius: 6px;
+    padding: 3px 8px;
+    white-space: nowrap;
+  }
+  .week-title { flex: 1; font-size: 15px; font-weight: 600; }
+  .week-frac {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .chevron {
+    transition: transform 0.2s ease;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .week.open .chevron { transform: rotate(90deg); }
+
+  .week-mini-bar { height: 4px; background: var(--line); }
+  .week-mini-fill { height: 100%; background: var(--accent); }
+
+  .tasks { display: none; padding: 4px 16px 14px; }
+  .week.open .tasks { display: block; }
+
+  .task { border-top: 1px solid var(--line); padding: 12px 0; }
+  .task:first-child { border-top: none; }
+  .task-row { display: flex; align-items: flex-start; gap: 10px; }
+  .check {
+    width: 20px; height: 20px; border-radius: 5px;
+    border: 2px solid var(--line); flex-shrink: 0; margin-top: 1px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: transparent; background: var(--card);
+  }
+  .check.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .task-text { flex: 1; font-size: 14px; line-height: 1.4; cursor: pointer; }
+  .task-text.done { text-decoration: line-through; color: var(--muted); }
+  .win-btn {
+    flex-shrink: 0; border: none; background: none; cursor: pointer;
+    font-size: 17px; color: var(--line); padding: 0 2px; line-height: 1;
+  }
+  .win-btn.on { color: var(--accent); }
+  .del-btn {
+    flex-shrink: 0; border: none; background: none; cursor: pointer;
+    font-size: 15px; color: var(--line); padding: 0 2px; line-height: 1;
+  }
+  .del-btn:hover { color: var(--danger); }
+  .remark-area { margin: 8px 0 0 30px; }
+  .remark-area textarea {
+    width: 100%; min-height: 34px; border: 1px solid var(--line); border-radius: 7px;
+    background: var(--paper); font-family: inherit; font-size: 13px; padding: 7px 9px;
+    color: var(--ink); resize: vertical;
+  }
+  .remark-area textarea::placeholder { color: var(--muted); }
+  .win-tag {
+    display: inline-block; margin: 6px 0 0 30px; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-dark);
+    background: var(--accent-soft); padding: 2px 8px; border-radius: 5px;
+  }
+
+  .add-row { padding-top: 10px; }
+  .add-task-btn, .add-week-btn, .add-month-btn {
+    border: 1px dashed var(--line);
+    background: none;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+  }
+  .add-task-btn:hover, .add-week-btn:hover, .add-month-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent-dark);
+  }
+  .add-form {
+    display: flex;
+    gap: 8px;
+    padding-top: 6px;
+  }
+  .add-form input {
+    flex: 1;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--card);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    color: var(--ink);
+  }
+  .add-form button {
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .add-form button.cancel {
+    background: none;
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+  .add-week-wrap { margin: 10px 0 24px; }
+  .add-month-wrap { margin: 20px 0; }
+
+  .footer-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 28px; }
+  .save-flash {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: var(--paper); font-size: 12px; padding: 7px 14px;
+    border-radius: 20px; opacity: 0; transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+  }
+  .save-flash.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">3-month prep · mid-level</p>
+    <h1>Interview prep tracker</h1>
+    <p class="sub">Python fundamentals · DSA · system design · ML</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="num" id="stat-done">0/0</div><div class="label">Tasks done</div></div>
+    <div class="stat"><div class="num" id="stat-wins">0</div><div class="label">Wins marked</div></div>
+    <div class="stat"><div class="num" id="stat-pct">0%</div><div class="label">Overall progress</div></div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="overall-fill" style="width:0%"></div></div>
+
+  <div id="content"></div>
+
+  <div class="add-month-wrap" id="add-month-wrap"></div>
+
+  <p class="footer-note">Everything below saves automatically as JSON and reloads exactly as you left it.</p>
+</div>
+<div class="save-flash" id="save-flash">Saved</div>
+
+<script>
+const STORAGE_KEY = "interview-prep-tracker-data-v2";
+
+const DEFAULT_DATA = {
+  seq: 1,
+  months: [
+    { title: "Month 1 — Python fundamentals & internals", weeks: [
+      { title: "Week 1: Memory model & object system", tasks: [
+        "Explain stack vs heap and why Python variables are references, not boxes",
+        "Mutable vs immutable — why immutability enables safe hashing",
+        "Reference counting + why cyclic GC exists as a supplement",
+        "pymalloc / arenas / pools — why CPython avoids malloc() per object",
+        "Mock: explain memory for x = [1,2,3] out loud, no notes"
+      ]},
+      { title: "Week 2: GIL & concurrency", tasks: [
+        "Explain what the GIL actually locks (bytecode execution, not the process)",
+        "Build the CPU-bound vs I/O-bound decision tree from memory",
+        "Justify threading vs multiprocessing vs asyncio with a real scenario each",
+        "Explain why NumPy/Pandas can scale with threads despite the GIL"
+      ]},
+      { title: "Week 3: Data structures internals", tasks: [
+        "List vs tuple vs dict vs set — justify a pick, not just recite differences",
+        "Hashing deep dive: why lists aren't hashable, why tuples can be",
+        "Connect Python dict hashing to Redis/memcached-style lookup",
+        "Practice the classic 'can a list be a dict key' trap question"
+      ]},
+      { title: "Week 4: Functions, scope, closures, decorators", tasks: [
+        "Mutable default argument pitfall — explain the 'why' (eval at def time)",
+        "LEGB + late binding in loops, and the default-arg fix",
+        "Build a decorator from scratch using functools.wraps, with args",
+        "Explain how Flask/pytest/property use closures under the hood"
+      ]}
+    ]},
+    { title: "Month 2 — DSA", weeks: [
+      { title: "Week 5: Arrays, strings, hashing", tasks: [
+        "Two pointers pattern — when and why it beats brute force",
+        "Sliding window pattern — identify the problem shape that signals it",
+        "Prefix sums for range-query problems",
+        "Solve 15-20 problems (Two Sum, Group Anagrams, Longest Substring)"
+      ]},
+      { title: "Week 6: Linked lists, stacks, queues, trees", tasks: [
+        "Recursion fundamentals — base case + recursive case, trace by hand",
+        "Tree traversal: in/pre/post-order, when each is useful",
+        "BFS vs DFS — justify choice by problem shape (shortest path vs exists-path)",
+        "Connect traversal to real systems: file systems, org charts, dependency graphs"
+      ]},
+      { title: "Week 7: Graphs, heaps, greedy", tasks: [
+        "Adjacency list vs matrix — why list wins for sparse real-world graphs",
+        "Dijkstra's algorithm and its real-world anchor (routing/maps)",
+        "Union-Find — why it's the right tool for connected components",
+        "Topological sort for dependency resolution"
+      ]},
+      { title: "Week 8: Dynamic programming + mock rounds", tasks: [
+        "1D DP: climbing stairs, house robber",
+        "2D DP: edit distance, longest common subsequence",
+        "Name the two DP properties (overlapping subproblems + optimal substructure) out loud before solving",
+        "2 full timed mock coding interviews"
+      ]}
+    ]},
+    { title: "Month 3 — System design, ML & integration", weeks: [
+      { title: "Week 9-10: System design fundamentals", tasks: [
+        "Caching: hit ratio vs staleness tradeoff, when to use it",
+        "DB indexing — why B-trees for range queries, not hash tables",
+        "CAP theorem — argue both sides with a real service example",
+        "Design 4 systems: URL shortener, rate limiter, news feed, chat system",
+        "Tie a DSA structure into a design answer (e.g. deque for rate limiter)"
+      ]},
+      { title: "Week 11: ML fundamentals", tasks: [
+        "Bias-variance tradeoff and why L1 vs L2 regularization differ geometrically",
+        "Precision vs recall tradeoff — pick one for fraud detection vs spam filtering",
+        "Know one production deployment story for gradient boosting on tabular data",
+        "Walk the full ML pipeline: data to features to training to serving to monitoring"
+      ]},
+      { title: "Week 12: Integration, weak spots, full mocks", tasks: [
+        "Re-explain all Month 1 'whys' from memory, no notes",
+        "Run 3-4 full mixed mock interviews across all tracks",
+        "Build a 1-page cheat sheet of your 10 weakest topics",
+        "Final review pass — close every open task or note why it's parked"
+      ]}
+    ]}
+  ]
+};
+
+let data = null;
+
+function nextId(prefix) {
+  data.seq = (data.seq || 1) + 1;
+  return prefix + data.seq;
+}
+
+function buildSeeded() {
+  const seeded = { seq: 1, months: [] };
+  DEFAULT_DATA.months.forEach(m => {
+    const month = { id: "m" + (++seeded.seq), title: m.title, weeks: [] };
+    m.weeks.forEach(w => {
+      const week = { id: "w" + (++seeded.seq), title: w.title, tasks: [] };
+      w.tasks.forEach(t => {
+        week.tasks.push({ id: "t" + (++seeded.seq), text: t, done: false, win: false, remark: "" });
+      });
+      month.weeks.push(week);
+    });
+    seeded.months.push(month);
+  });
+  return seeded;
+}
+
+async function saveData() {
+  try {
+    await window.storage.set(STORAGE_KEY, JSON.stringify(data), false);
+    flashSave();
+  } catch (e) {
+    console.error("Storage error:", e);
+  }
+}
+
+async function loadData() {
+  try {
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if (res && res.value) {
+      data = JSON.parse(res.value);
+      return;
+    }
+  } catch (e) {}
+  data = buildSeeded();
+  await saveData();
+}
+
+function flashSave() {
+  const el = document.getElementById("save-flash");
+  el.classList.add("show");
+  clearTimeout(flashSave._t);
+  flashSave._t = setTimeout(() => el.classList.remove("show"), 900);
+}
+
+function flatCounts() {
+  let total = 0, done = 0, wins = 0;
+  data.months.forEach(m => m.weeks.forEach(w => w.tasks.forEach(t => {
+    total++;
+    if (t.done) done++;
+    if (t.win) wins++;
+  })));
+  return { total, done, wins };
+}
+
+function findMonth(monthId) { return data.months.find(m => m.id === monthId); }
+function findWeek(monthId, weekId) { return findMonth(monthId).weeks.find(w => w.id === weekId); }
+
+function addTask(monthId, weekId, text) {
+  if (!text.trim()) return;
+  const week = findWeek(monthId, weekId);
+  week.tasks.push({ id: nextId("t"), text: text.trim(), done: false, win: false, remark: "" });
+  saveData();
+  render();
+}
+
+function addWeek(monthId, title) {
+  if (!title.trim()) return;
+  const month = findMonth(monthId);
+  month.weeks.push({ id: nextId("w"), title: title.trim(), tasks: [] });
+  saveData();
+  render();
+}
+
+function addMonth(title) {
+  if (!title.trim()) return;
+  data.months.push({ id: nextId("m"), title: title.trim(), weeks: [] });
+  saveData();
+  render();
+}
+
+function deleteTask(monthId, weekId, taskId) {
+  const week = findWeek(monthId, weekId);
+  week.tasks = week.tasks.filter(t => t.id !== taskId);
+  saveData();
+  render();
+}
+
+function render() {
+  const content = document.getElementById("content");
+  content.innerHTML = "";
+  let runningWeekNum = 0;
+
+  data.months.forEach(month => {
+    const monthBlock = document.createElement("div");
+    monthBlock.className = "month-block";
+
+    const labelRow = document.createElement("div");
+    labelRow.className = "month-label-row";
+    const label = document.createElement("div");
+    label.className = "month-label";
+    label.textContent = month.title;
+    labelRow.appendChild(label);
+    monthBlock.appendChild(labelRow);
+
+    month.weeks.forEach(week => {
+      runningWeekNum++;
+      const done = week.tasks.filter(t => t.done).length;
+      const total = week.tasks.length;
+
+      const weekEl = document.createElement("div");
+      weekEl.className = "week";
+
+      const head = document.createElement("div");
+      head.className = "week-head";
+      head.innerHTML =
+        '<span class="week-num">W' + runningWeekNum + '</span>' +
+        '<span class="week-title"></span>' +
+        '<span class="week-frac">' + done + '/' + total + '</span>' +
+        '<span class="chevron">&#9656;</span>';
+      head.querySelector(".week-title").textContent = week.title;
+      head.addEventListener("click", () => weekEl.classList.toggle("open"));
+      weekEl.appendChild(head);
+
+      const miniBar = document.createElement("div");
+      miniBar.className = "week-mini-bar";
+      const miniFill = document.createElement("div");
+      miniFill.className = "week-mini-fill";
+      miniFill.style.width = (total ? (done / total * 100) : 0) + "%";
+      miniBar.appendChild(miniFill);
+      weekEl.appendChild(miniBar);
+
+      const tasksEl = document.createElement("div");
+      tasksEl.className = "tasks";
+
+      week.tasks.forEach(task => {
+        const taskEl = document.createElement("div");
+        taskEl.className = "task";
+
+        const row = document.createElement("div");
+        row.className = "task-row";
+
+        const check = document.createElement("div");
+        check.className = "check" + (task.done ? " done" : "");
+        check.innerHTML = task.done ? "&#10003;" : "";
+        const toggleDone = () => { task.done = !task.done; saveData(); render(); };
+        check.addEventListener("click", toggleDone);
+
+        const text = document.createElement("div");
+        text.className = "task-text" + (task.done ? " done" : "");
+        text.textContent = task.text;
+        text.addEventListener("click", toggleDone);
+
+        const winBtn = document.createElement("button");
+        winBtn.className = "win-btn" + (task.win ? " on" : "");
+        winBtn.setAttribute("aria-label", "Mark as a win");
+        winBtn.innerHTML = "&#9733;";
+        winBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          task.win = !task.win;
+          saveData();
+          render();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "del-btn";
+        delBtn.setAttribute("aria-label", "Delete task");
+        delBtn.innerHTML = "&#10005;";
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteTask(month.id, week.id, task.id);
+        });
+
+        row.appendChild(check);
+        row.appendChild(text);
+        row.appendChild(winBtn);
+        row.appendChild(delBtn);
+        taskEl.appendChild(row);
+
+        if (task.win) {
+          const tag = document.createElement("div");
+          tag.className = "win-tag";
+          tag.textContent = "Win";
+          taskEl.appendChild(tag);
+        }
+
+        const remarkWrap = document.createElement("div");
+        remarkWrap.className = "remark-area";
+        const textarea = document.createElement("textarea");
+        textarea.placeholder = "Add a note — what clicked, what didn't, what to revisit...";
+        textarea.value = task.remark || "";
+        let saveTimer;
+        textarea.addEventListener("input", () => {
+          task.remark = textarea.value;
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(saveData, 500);
+        });
+        remarkWrap.appendChild(textarea);
+        taskEl.appendChild(remarkWrap);
+
+        tasksEl.appendChild(taskEl);
+      });
+
+      // add-task control
+      const addTaskWrap = document.createElement("div");
+      addTaskWrap.className = "add-row";
+      const addTaskBtn = document.createElement("button");
+      addTaskBtn.className = "add-task-btn";
+      addTaskBtn.textContent = "+ Add task";
+      addTaskWrap.appendChild(addTaskBtn);
+
+      addTaskBtn.addEventListener("click", () => {
+        addTaskWrap.innerHTML = "";
+        const form = document.createElement("div");
+        form.className = "add-form";
+        const input = document.createElement("input");
+        input.type = "text";
+        input.placeholder = "New task for this week";
+        const confirm = document.createElement("button");
+        confirm.textContent = "Add";
+        const cancel = document.createElement("button");
+        cancel.textContent = "Cancel";
+        cancel.className = "cancel";
+        form.appendChild(input);
+        form.appendChild(confirm);
+        form.appendChild(cancel);
+        addTaskWrap.appendChild(form);
+        input.focus();
+
+        const submit = () => addTask(month.id, week.id, input.value);
+        confirm.addEventListener("click", submit);
+        cancel.addEventListener("click", render);
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") submit();
+          if (e.key === "Escape") render();
+        });
+      });
+
+      tasksEl.appendChild(addTaskWrap);
+      weekEl.appendChild(tasksEl);
+      monthBlock.appendChild(weekEl);
+    });
+
+    // add-week control
+    const addWeekWrap = document.createElement("div");
+    addWeekWrap.className = "add-week-wrap";
+    const addWeekBtn = document.createElement("button");
+    addWeekBtn.className = "add-week-btn";
+    addWeekBtn.textContent = "+ Add week to this section";
+    addWeekWrap.appendChild(addWeekBtn);
+
+    addWeekBtn.addEventListener("click", () => {
+      addWeekWrap.innerHTML = "";
+      const form = document.createElement("div");
+      form.className = "add-form";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = "New week title, e.g. Week 13: Advanced topics";
+      const confirm = document.createElement("button");
+      confirm.textContent = "Add";
+      const cancel = document.createElement("button");
+      cancel.textContent = "Cancel";
+      cancel.className = "cancel";
+      form.appendChild(input);
+      form.appendChild(confirm);
+      form.appendChild(cancel);
+      addWeekWrap.appendChild(form);
+      input.focus();
+
+      const submit = () => addWeek(month.id, input.value);
+      confirm.addEventListener("click", submit);
+      cancel.addEventListener("click", render);
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") submit();
+        if (e.key === "Escape") render();
+      });
+    });
+
+    monthBlock.appendChild(addWeekWrap);
+    content.appendChild(monthBlock);
+  });
+
+  // add-month/section control
+  const addMonthWrap = document.getElementById("add-month-wrap");
+  addMonthWrap.innerHTML = "";
+  const addMonthBtn = document.createElement("button");
+  addMonthBtn.className = "add-month-btn";
+  addMonthBtn.textContent = "+ Add new section";
+  addMonthWrap.appendChild(addMonthBtn);
+
+  addMonthBtn.addEventListener("click", () => {
+    addMonthWrap.innerHTML = "";
+    const form = document.createElement("div");
+    form.className = "add-form";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "New section title, e.g. Month 4 — Behavioral prep";
+    const confirm = document.createElement("button");
+    confirm.textContent = "Add";
+    const cancel = document.createElement("button");
+    cancel.textContent = "Cancel";
+    cancel.className = "cancel";
+    form.appendChild(input);
+    form.appendChild(confirm);
+    form.appendChild(cancel);
+    addMonthWrap.appendChild(form);
+    input.focus();
+
+    const submit = () => addMonth(input.value);
+    confirm.addEventListener("click", submit);
+    cancel.addEventListener("click", render);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submit();
+      if (e.key === "Escape") render();
+    });
+  });
+
+  const c = flatCounts();
+  document.getElementById("stat-done").textContent = c.done + "/" + c.total;
+  document.getElementById("stat-wins").textContent = c.wins;
+  const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
+  document.getElementById("stat-pct").textContent = pct + "%";
+  document.getElementById("overall-fill").style.width = pct + "%";
+}
+
+(async function init() {
+  await loadData();
+  render();
+  const weekEls = document.querySelectorAll(".week");
+  for (const w of weekEls) {
+    const frac = w.querySelector(".week-frac").textContent.split("/");
+    if (frac[0] !== frac[1]) { w.classList.add("open"); break; }
+  }
+})();
+</script>
+</body>
+</html>
